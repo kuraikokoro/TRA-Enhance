@@ -1,0 +1,34 @@
+name: Build shadow.asi
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup x86 MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Compile shadow.asi
+        shell: cmd
+        run: |
+          cl /nologo /LD /O2 /MT /EHsc /D_WIN32_WINNT=0x0600 shadow.cpp /Fe:shadow.dll /link d3d9.lib
+          if errorlevel 1 exit /b 1
+          ren shadow.dll shadow.asi
+          dumpbin /exports shadow.asi
+          dumpbin /headers shadow.asi | findstr /I "machine"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-asi-x86
+          path: shadow.asi
+          if-no-files-found: error
